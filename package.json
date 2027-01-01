@@ -1,0 +1,28 @@
+{
+  "name": "@lucida-analytics/tauri",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "JavaScript bridge of tauri-plugin-lucida: analytics and feature flags from a Tauri 2 webview, sent by the native client.",
+  "keywords": ["tauri", "desktop", "analytics", "feature-flags", "lucida"],
+  "repository": { "type": "git", "url": "git+https://github.com/lucidaanalytics/lucida-tauri.git" },
+  "homepage": "https://lucidace.com/help/install-tauri",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./guest-js/index.ts",
+  "types": "./guest-js/index.ts",
+  "exports": { ".": "./guest-js/index.ts", "./package.json": "./package.json" },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }, "./package.json": "./package.json" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup guest-js/index.ts --format esm --dts --clean",
+    "typecheck": "tsgo --noEmit"
+  },
+  "devDependencies": {
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.0"
+  }
+}

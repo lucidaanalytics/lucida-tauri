@@ -1,0 +1,30 @@
+# Not a member of the root workspace: the empty table below makes this its own workspace root.
+[workspace]
+
+[package]
+name = "tauri-plugin-lucida"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.0"
+license = "Apache-2.0"
+description = "Lucida analytics and feature flags for Tauri 2 apps"
+readme = "README.md"
+repository = "https://github.com/lucidaanalytics/lucida-tauri"
+homepage = "https://lucidace.com/help/install-tauri"
+keywords = ["analytics", "feature-flags", "tauri-plugin"]
+links = "tauri-plugin-lucida"
+
+[dependencies]
+lucida = { package = "lucida-analytics", git = "https://github.com/lucidaanalytics/lucida-rust", version = "0.1.2", default-features = false, features = ["client"] }
+serde_json = "1"
+tauri = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+needless_pass_by_value = "allow"
+missing_panics_doc = "allow"
+struct_excessive_bools = "allow"

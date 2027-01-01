@@ -1,0 +1,23 @@
+[default]
+description = "Every Lucida command: capture, identity, consent, flags and the app-event helpers."
+permissions = [
+  "allow-capture",
+  "allow-screen",
+  "allow-identify",
+  "allow-reset",
+  "allow-group",
+  "allow-opt-in",
+  "allow-opt-out",
+  "allow-is-opted-out",
+  "allow-distinct-id",
+  "allow-feature-flag",
+  "allow-feature-flag-payload",
+  "allow-all-flags",
+  "allow-reload-flags",
+  "allow-flush",
+  "allow-tray-menu-action",
+  "allow-deep-link-opened",
+  "allow-notification-clicked",
+  "allow-update-checked",
+  "allow-update-installed",
+]

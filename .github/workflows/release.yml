@@ -1,0 +1,77 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions: {}
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # trusted publishing + attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24 # npm >= 11.5 is needed for trusted publishing
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      # pnpm pack applies publishConfig; a packed workspace: range would not install anywhere.
+      - name: Pack if the version is not on npm
+        run: |
+          mkdir -p dist-pack
+          name=$(node -p "require('./package.json').name")
+          ver=$(node -p "require('./package.json').version")
+          if npm view "$name@$ver" version > /dev/null 2>&1; then echo "skip $name@$ver (already on npm)"; exit 0; fi
+          pnpm pack --pack-destination dist-pack
+          for t in dist-pack/*.tgz; do
+            if tar -xzOf "$t" package/package.json | grep -q '"workspace:'; then echo "::error::workspace: range in $t"; exit 1; fi
+          done
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ hashFiles('dist-pack/*.tgz') != '' }}
+        with:
+          subject-path: dist-pack/*.tgz
+      - name: Publish with provenance
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }} # only needed for the very first publish; trusted publishing otherwise
+        run: |
+          [ -n "$NPM_TOKEN" ] && export NODE_AUTH_TOKEN="$NPM_TOKEN"
+          for t in ./dist-pack/*.tgz; do
+            [ -e "$t" ] || exit 0
+            npm publish "$t" --provenance --access public
+          done
+  crate:
+    needs: npm
+    runs-on: ubuntu-latest
+    env:
+      HAS_CARGO_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN != '' }}
+    permissions:
+      contents: write
+      id-token: write # crates.io trusted publishing + attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: "1.99.0"
+      # needs the lucida-analytics version Cargo.toml names to be on crates.io already
+      - run: cargo package
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: target/package/*.crate
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" target/package/*.crate --generate-notes --verify-tag
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+        if: env.HAS_CARGO_TOKEN != 'true'
+      - run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || steps.auth.outputs.token }}
